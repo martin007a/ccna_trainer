@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CCNA 1 v7.0 trenažér, subnetting kalkulačka a síťová laboratoř.">
+  <title>CCNA Lab — ITN trenažér</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#quiz" aria-label="CCNA Lab domů">
+      <span class="brand-mark">C</span>
+      <span><strong>CCNA Lab</strong><small>ITN v7.0</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Hlavní navigace">
+      <a class="nav-link active" href="#quiz" data-section-link="quiz">Kvíz</a>
+      <a class="nav-link" href="#lab" data-section-link="lab">Laboratoř</a>
+      <a class="nav-link" href="#progress" data-section-link="progress">Progres</a>
+    </nav>
+    <div class="top-actions">
+      <span class="shortcut-hint"><kbd>1–9</kbd> výběr <kbd>Enter</kbd> kontrola</span>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Přepnout vzhled">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="quiz">
+      <div>
+        <p class="eyebrow">Cisco CCNA 1 · Introduction to Networks</p>
+        <h1>Uč se systémově.<br><span>Odpovídej jistě.</span></h1>
+        <p class="hero-copy">158 ověřených otázek, česká vysvětlení a praktické výpočty v jednom pracovním prostoru.</p>
+      </div>
+      <div class="hero-stats" aria-label="Souhrn progresu">
+        <div><strong id="hero-success">0%</strong><span>úspěšnost</span></div>
+        <div><strong id="hero-mastered">0</strong><span>zvládnutých</span></div>
+        <div><strong id="hero-review">0</strong><span>k opakování</span></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="control-panel" aria-label="Nastavení kvízu">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Trenažér</p>
+            <h2>Kvízový režim</h2>
+          </div>
+          <span class="status-dot">LIVE</span>
+        </div>
+
+        <label class="field">
+          <span>Kategorie</span>
+          <select id="category-filter">
+            <option value="all">Všechny Kategorie</option>
+          </select>
+        </label>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Chytré opakování</strong>
+            <small>Chybné otázky se vrátí do fronty.</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="smart-review">
+            <span></span>
+          </label>
+        </div>
+
+        <div class="mini-progress">
+          <div class="mini-progress-head">
+            <span>Celkový pokrok</span>
+            <strong id="sidebar-progress">0%</strong>
+          </div>
+          <div class="progress-track"><span id="sidebar-progress-bar"></span></div>
+          <small id="sidebar-progress-label">0 z 158 otázek zvládnutých</small>
+        </div>
+
+        <button class="text-button danger" id="reset-progress" type="button">Vymazat progres</button>
+      </aside>
+
+      <article class="quiz-card" aria-live="polite">
+        <div class="quiz-meta">
+          <div>
+            <span class="category-pill" id="question-category">Kategorie</span>
+            <span class="question-number" id="question-number">Otázka 1 / 158</span>
+          </div>
+          <span class="mode-pill" id="question-mode">Jedna odpověď</span>
+        </div>
+
+        <div id="question-content">
+          <h2 id="question-text">Načítám databázi…</h2>
+          <div id="question-images" class="question-images"></div>
+          <div id="answer-options" class="answer-options"></div>
+        </div>
+
+        <div class="selection-note" id="selection-note" role="status"></div>
+        <div class="explanation-panel" id="explanation-panel" hidden>
+          <div class="explanation-label">Vysvětlení proč (CZ)</div>
+          <p id="explanation-text"></p>
+          <details>
+            <summary>Originální vysvětlení (EN)</summary>
+            <p id="explanation-en"></p>
+          </details>
+        </div>
+
+        <div class="quiz-actions">
+          <button class="secondary-button" id="explain-button" type="button" hidden>Vysvětlit proč (CZ)</button>
+          <button class="primary-button" id="check-button" type="button">Zkontrolovat <kbd>Enter</kbd></button>
+          <button class="primary-button" id="next-button" type="button" hidden>Další otázka <kbd>Enter</kbd></button>
+        </div>
+      </article>
+    </section>
+
+    <section class="lab-section" id="lab">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Praktická část</p>
+          <h2>Výpočty &amp; síťová laboratoř</h2>
+        </div>
+        <p>Od binárního základu až po IPv6. Vše počítej, kontroluj a pochop krok po kroku.</p>
+      </div>
+
+      <div class="lab-grid">
+        <article class="lab-card wide">
+          <div class="card-heading">
+            <div>
+              <span class="tool-number">01</span>
+              <h3>IPv4 Subnetting kalkulačka</h3>
+            </div>
+            <button class="ghost-button" id="random-subnet" type="button">Náhodný příklad z testu</button>
+          </div>
+          <div class="input-row">
+            <label class="field">
+              <span>IP adresa</span>
+              <input id="subnet-ip" type="text" value="192.168.10.132" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field prefix-field">
+              <span>Prefix / maska</span>
+              <input id="subnet-prefix" type="text" value="26" autocomplete="off" spellcheck="false">
+            </label>
+            <button class="primary-button" id="calculate-subnet" type="button">Vypočítat</button>
+          </div>
+          <p class="form-error" id="subnet-error" role="alert"></p>
+          <div class="steps" id="subnet-result" hidden>
+            <div class="step"><span>1</span><div><strong>Binární maska</strong><p id="mask-binary"></p><small id="interesting-octet"></small></div></div>
+            <div class="step"><span>2</span><div><strong>Magic Number</strong><p id="magic-number"></p><small id="magic-explanation"></small></div></div>
+            <div class="step"><span>3</span><div><strong>Adresní hranice</strong><div class="address-grid">
+              <p><small>Network</small><strong id="network-address"></strong></p>
+              <p><small>First host</small><strong id="first-host"></strong></p>
+              <p><small>Last host</small><strong id="last-host"></strong></p>
+              <p><small>Broadcast</small><strong id="broadcast-address"></strong></p>
+            </div></div></div>
+          </div>
+        </article>
+
+        <article class="lab-card">
+          <div class="card-heading">
+            <div><span class="tool-number">02</span><h3>Převodník soustav</h3></div>
+            <span class="live-badge">Interaktivní</span>
+          </div>
+          <p class="card-copy">Klikni na bity a sleduj hodnotu ve všech soustavách.</p>
+          <div class="bit-table" id="bit-table" aria-label="8-bitová tabulka"></div>
+          <div class="conversion-output">
+            <div><small>DEC</small><strong id="decimal-output">0</strong></div>
+            <div><small>HEX</small><strong id="hex-output">0x00</strong></div>
+            <div><small>BIN</small><strong id="binary-output">00000000</strong></div>
+          </div>
+        </article>
+
+        <article class="lab-card">
+          <div class="card-heading">
+            <div><span class="tool-number">03</span><h3>IPv6 — zkracování</h3></div>
+            <button class="ghost-button" id="new-ipv6" type="button">Nová adresa</button>
+          </div>
+          <div class="ipv6-source">
+            <small>Nezkrácená forma</small>
+            <strong id="ipv6-expanded">2001:0DB8:0000:0000:0000:FF00:0042:8329</strong>
+          </div>
+          <ol class="ipv6-steps">
+            <li><span>1</span><p>V každé skupině odeber úvodní nuly.</p><code id="ipv6-step-one"></code></li>
+            <li><span>2</span><p>Nalezni nejdelší skupinu nul a nahraď ji `::`.</p><code id="ipv6-step-two"></code></li>
+            <li><span>3</span><p>Konečný výsledek:</p><code id="ipv6-compressed" class="success-code"></code></li>
+          </ol>
+        </article>
+
+        <article class="lab-card wide practice-card">
+          <div class="card-heading">
+            <div><span class="tool-number">04</span><h3>Generátor cvičných příkladů</h3></div>
+            <div class="segmented-control" aria-label="Typ cvičení">
+              <button class="active" type="button" data-practice="subnet">Subnetting</button>
+              <button type="button" data-practice="binary">Binární převod</button>
+            </div>
+          </div>
+          <div class="practice-layout">
+            <div>
+              <p class="practice-question" id="practice-question"></p>
+              <small id="practice-hint"></small>
+            </div>
+            <div class="practice-answer">
+              <input id="practice-input" type="text" placeholder="Zadej odpověď" autocomplete="off">
+              <button class="primary-button" id="practice-check" type="button">Zkontrolovat</button>
+              <button class="ghost-button" id="practice-next" type="button">Další příklad</button>
+            </div>
+          </div>
+          <p class="practice-feedback" id="practice-feedback" role="status"></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="progress-section" id="progress">
+      <div class="section-heading">
+        <div><p class="eyebrow">Tvůj výkon</p><h2>Progres &amp; statistika</h2></div>
+        <p>Údaje jsou uložené pouze v tomto prohlížeči.</p>
+      </div>
+      <div class="stats-grid">
+        <article><span>Úspěšnost</span><strong id="stat-success">0%</strong><small id="stat-accuracy-detail">Zatím bez odpovědí</small></article>
+        <article><span>Zvládnuté otázky</span><strong id="stat-mastered">0 / 158</strong><small>Bez chyby alespoň jednou</small></article>
+        <article><span>Celkem pokusů</span><strong id="stat-attempts">0</strong><small id="stat-correct-detail">0 správných</small></article>
+        <article><span>K opakování</span><strong id="stat-review">0</strong><small>Chybné otázky v frontě</small></article>
+      </div>
+      <div class="category-progress-card">
+        <h3>Pokrok podle kategorií</h3>
+        <div id="category-progress"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>CCNA Lab · Lokální trenažér</span>
+    <span>Data: CCNA 1 v7.0 · Offline ready</span>
+  </footer>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

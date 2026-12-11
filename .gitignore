@@ -1,0 +1,5 @@
+# Local source data and generated extraction artifacts
+zdroje.html
+extract_questions.py
+__pycache__/
+*.pyc
