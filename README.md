@@ -7,6 +7,8 @@
 - 158 otázek v angličtině s možností jedné i více správných odpovědí
 - Česká vysvětlení principů jednotlivých otázek
 - Automatické rozdělení otázek do tematických kategorií
+- Interaktivní párovací otázky a samostatný výběr u otázek s více správnými odpověďmi
+- Přepínání mezi otázkami tlačítky, číselným polem nebo šipkami na klávesnici
 - Chytré opakování otázek, ve kterých uživatel udělá chybu
 - Statistiky úspěšnosti, zvládnutých otázek a progresu podle kategorií
 - IPv4 subnetting kalkulačku s výpočtem krok za krokem
@@ -34,6 +36,7 @@ Databáze otázek je uložená v [questions.js](./questions.js) a obrázky topol
 ## Klávesové zkratky
 
 - `1–9` — výběr odpovědi
+- `←` / `→` — předchozí nebo další otázka
 - `Enter` — kontrola odpovědi nebo přechod na další otázku
 
 ## Účel projektu

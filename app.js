@@ -36,6 +36,8 @@
   let queueIndex = 0;
   let currentQuestion = null;
   let selected = new Set();
+  let matchingAnswers = new Map();
+  let questionSessions = new Map();
   let checked = false;
 
   const $ = (selector) => document.querySelector(selector);
@@ -75,6 +77,7 @@
     queue = filteredQuestions().map((question) => question.id);
     if (resetIndex) {
       queueIndex = 0;
+      questionSessions = new Map();
     }
     if (!queue.length) {
       currentQuestion = null;
@@ -90,26 +93,136 @@
     setText("#question-category", "Žádné otázky");
     setText("#question-number", "0 / 0");
     setText("#question-text", "V této kategorii zatím nemáš otázky k opakování.");
+    setText("#question-queue-total", "z 0");
     $("#answer-options").replaceChildren();
     $("#question-images").replaceChildren();
     $("#check-button").hidden = true;
-    $("#next-button").hidden = true;
     $("#explain-button").hidden = true;
+    $("#previous-question").disabled = true;
+    $("#next-question").disabled = true;
+    $("#jump-question").disabled = true;
+    $("#jump-question-button").disabled = true;
+  }
+
+  function updateQuestionNavigation() {
+    setText("#question-number", `Otázka ${queueIndex + 1} / ${queue.length} · #${currentQuestion.id}`);
+    $("#jump-question").max = String(queue.length);
+    $("#jump-question").value = String(queueIndex + 1);
+    setText("#question-queue-total", `z ${queue.length}`);
+    $("#previous-question").disabled = queueIndex === 0;
+    $("#next-question").disabled = queueIndex === queue.length - 1;
+    $("#jump-question").disabled = false;
+    $("#jump-question-button").disabled = false;
+  }
+
+  function getMatchingPairs(question) {
+    const pairs = question.options.map((option, index) => {
+      const separator = option.indexOf("→");
+      if (separator < 0) return null;
+      return {
+        index,
+        left: option.slice(0, separator).trim(),
+        right: option.slice(separator + 1).trim(),
+      };
+    });
+    return pairs.every((pair) => pair && pair.left && pair.right) ? pairs : null;
+  }
+
+  function shuffle(items) {
+    const result = [...items];
+    for (let index = result.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [result[index], result[other]] = [result[other], result[index]];
+    }
+    return result;
+  }
+
+  function currentSession() {
+    if (!questionSessions.has(queueIndex)) {
+      questionSessions.set(queueIndex, {
+        selected: [],
+        matchingAnswers: {},
+        matchingOrder: null,
+        checked: false,
+        isCorrect: false,
+      });
+    }
+    return questionSessions.get(queueIndex);
   }
 
   function renderQuestion() {
     if (!currentQuestion) return;
-    selected = new Set();
-    checked = false;
+    const session = currentSession();
+    selected = new Set(session.selected);
+    matchingAnswers = new Map(Object.entries(session.matchingAnswers));
+    checked = session.checked;
     const required = currentQuestion.correctIndexes.length;
+    const matchingPairs = getMatchingPairs(currentQuestion);
     setText("#question-category", currentQuestion.category);
-    setText("#question-number", `Otázka ${currentQuestion.id} / ${questions.length}`);
-    setText("#question-mode", currentQuestion.multiSelect ? `Vyber ${required}` : "Jedna odpověď");
-    setText("#question-text", currentQuestion.question);
+    updateQuestionNavigation();
+    setText("#question-mode", matchingPairs
+      ? "Přiřazování"
+      : currentQuestion.multiSelect ? `Vyber ${required}` : "Jedna odpověď");
+    setText("#question-text", matchingPairs
+      ? currentQuestion.question.split(/\n\s*\n/)[0].trim()
+      : currentQuestion.question);
     setText("#selection-note", currentQuestion.multiSelect
       ? `Vyber přesně ${required} odpovědi.`
       : "Vyber jednu odpověď.");
 
+    $("#question-images").replaceChildren();
+
+    const options = $("#answer-options");
+    options.replaceChildren();
+    if (matchingPairs) {
+      renderMatchingQuestion(matchingPairs, session, options);
+    } else {
+      currentQuestion.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `answer-option${currentQuestion.multiSelect ? " multi-select" : ""}${selected.has(index) ? " selected" : ""}`;
+        button.dataset.index = String(index);
+        button.setAttribute("aria-pressed", String(selected.has(index)));
+        button.innerHTML = `
+          <span class="option-key">${index + 1}</span>
+          ${currentQuestion.multiSelect ? '<span class="option-indicator" aria-hidden="true"></span>' : ""}
+          <span>${escapeHtml(option)}</span>
+          <span class="option-state"></span>
+        `;
+        button.addEventListener("click", () => toggleOption(index));
+        options.append(button);
+      });
+    }
+
+    $("#explanation-panel").hidden = true;
+    $("#explain-button").hidden = !checked;
+    $("#check-button").hidden = checked;
+    if (checked) {
+      if (!matchingPairs) {
+        const correctSet = new Set(currentQuestion.correctIndexes);
+        $$(".answer-option").forEach((button) => {
+          const index = Number(button.dataset.index);
+          button.disabled = true;
+          if (correctSet.has(index)) {
+            button.classList.add("correct");
+            button.querySelector(".option-state").textContent = "✓";
+          } else if (selected.has(index)) {
+            button.classList.add("wrong");
+            button.querySelector(".option-state").textContent = "×";
+          }
+        });
+      }
+      setText("#selection-note", session.isCorrect
+        ? "Správně. Výborně."
+        : "Tato odpověď nebyla správná. Projdi vysvětlení.");
+    } else if (matchingPairs) {
+      updateMatchingSelection(matchingPairs, session);
+    } else {
+      updateSelection();
+    }
+  }
+
+  function renderQuestionImages() {
     const imageContainer = $("#question-images");
     imageContainer.replaceChildren();
     currentQuestion.images.forEach((src) => {
@@ -119,27 +232,65 @@
       image.loading = "lazy";
       imageContainer.append(image);
     });
+  }
 
-    const options = $("#answer-options");
-    options.replaceChildren();
-    currentQuestion.options.forEach((option, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "answer-option";
-      button.dataset.index = String(index);
-      button.innerHTML = `
-        <span class="option-key">${index + 1}</span>
-        <span>${escapeHtml(option)}</span>
-        <span class="option-state"></span>
-      `;
-      button.addEventListener("click", () => toggleOption(index));
-      options.append(button);
+  function renderMatchingQuestion(pairs, session, container) {
+    const repeatedLeft = new Set(pairs.map((pair) => pair.left)).size < pairs.length;
+    const rows = pairs.map((pair) => ({
+      ...pair,
+      prompt: repeatedLeft ? pair.right : pair.left,
+      answer: repeatedLeft ? pair.left : pair.right,
+    }));
+    const choices = [...new Set(rows.map((row) => row.answer))];
+    if (!session.matchingOrder) session.matchingOrder = shuffle(choices);
+
+    const list = document.createElement("div");
+    list.className = "matching-list";
+    rows.forEach((row) => {
+      const line = document.createElement("label");
+      line.className = "matching-row";
+      line.dataset.matchIndex = String(row.index);
+      const prompt = document.createElement("span");
+      prompt.className = "matching-prompt";
+      prompt.textContent = row.prompt;
+      const select = document.createElement("select");
+      select.className = "matching-select";
+      select.dataset.matchIndex = String(row.index);
+      select.setAttribute("aria-label", `Přiřazení: ${row.prompt}`);
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Vyber pojem…";
+      select.append(placeholder);
+      session.matchingOrder.forEach((choice) => {
+        const option = document.createElement("option");
+        option.value = choice;
+        option.textContent = choice;
+        select.append(option);
+      });
+      select.value = matchingAnswers.get(String(row.index)) || "";
+      select.disabled = checked;
+      if (checked) {
+        const isCorrect = select.value === row.answer;
+        line.classList.add(isCorrect ? "matching-correct" : "matching-wrong");
+      }
+      select.addEventListener("change", () => {
+        if (select.value) matchingAnswers.set(String(row.index), select.value);
+        else matchingAnswers.delete(String(row.index));
+        session.matchingAnswers = Object.fromEntries(matchingAnswers);
+        updateMatchingSelection(rows, session);
+      });
+      line.append(prompt, select);
+      list.append(line);
     });
+    container.append(list);
+    if (!checked) updateMatchingSelection(rows, session);
+  }
 
-    $("#explanation-panel").hidden = true;
-    $("#explain-button").hidden = true;
-    $("#check-button").hidden = false;
-    $("#next-button").hidden = true;
+  function updateMatchingSelection(rows, session) {
+    const count = rows.filter((row) => matchingAnswers.has(String(row.index))).length;
+    setText("#selection-note", `Přiřazeno ${count} z ${rows.length} pojmů.`);
+    session.matchingAnswers = Object.fromEntries(matchingAnswers);
   }
 
   function escapeHtml(value) {
@@ -163,7 +314,9 @@
       const index = Number(button.dataset.index);
       button.classList.toggle("selected", selected.has(index));
       button.setAttribute("aria-pressed", String(selected.has(index)));
+      button.disabled = checked;
     });
+    currentSession().selected = [...selected];
     const required = currentQuestion.correctIndexes.length;
     setText("#selection-note", currentQuestion.multiSelect
       ? `Vybráno ${selected.size} z ${required}.`
@@ -172,28 +325,54 @@
 
   function checkAnswer() {
     if (!currentQuestion || checked) return;
+    const session = currentSession();
+    const matchingPairs = getMatchingPairs(currentQuestion);
+    if (matchingPairs) {
+      if (matchingAnswers.size !== matchingPairs.length) {
+        setText("#selection-note", "Přiřaď každý pojem, než odpověď zkontroluješ.");
+        return;
+      }
+    }
     const required = currentQuestion.correctIndexes.length;
-    if (selected.size !== required) {
+    if (!matchingPairs && selected.size !== required) {
       setText("#selection-note", `Vyber přesně ${required} ${required === 1 ? "odpověď" : "odpovědi"}.`);
       return;
     }
 
     checked = true;
-    const correctSet = new Set(currentQuestion.correctIndexes);
-    const isCorrect = selected.size === correctSet.size
-      && [...selected].every((index) => correctSet.has(index));
-
-    $$(".answer-option").forEach((button) => {
-      const index = Number(button.dataset.index);
-      button.disabled = true;
-      if (correctSet.has(index)) {
-        button.classList.add("correct");
-        button.querySelector(".option-state").textContent = "✓";
-      } else if (selected.has(index)) {
-        button.classList.add("wrong");
-        button.querySelector(".option-state").textContent = "×";
-      }
-    });
+    let isCorrect;
+    if (matchingPairs) {
+      const repeatedLeft = new Set(matchingPairs.map((pair) => pair.left)).size < matchingPairs.length;
+      isCorrect = matchingPairs.every((pair) => {
+        const expected = repeatedLeft ? pair.left : pair.right;
+        return matchingAnswers.get(String(pair.index)) === expected;
+      });
+      $$(".matching-select").forEach((select) => { select.disabled = true; });
+      $$(".matching-row").forEach((row) => {
+        const pair = matchingPairs.find((item) => String(item.index) === row.dataset.matchIndex);
+        const expected = repeatedLeft ? pair.left : pair.right;
+        row.classList.add(matchingAnswers.get(row.dataset.matchIndex) === expected
+          ? "matching-correct"
+          : "matching-wrong");
+      });
+    } else {
+      const correctSet = new Set(currentQuestion.correctIndexes);
+      isCorrect = selected.size === correctSet.size
+        && [...selected].every((index) => correctSet.has(index));
+      $$(".answer-option").forEach((button) => {
+        const index = Number(button.dataset.index);
+        button.disabled = true;
+        if (correctSet.has(index)) {
+          button.classList.add("correct");
+          button.querySelector(".option-state").textContent = "✓";
+        } else if (selected.has(index)) {
+          button.classList.add("wrong");
+          button.querySelector(".option-state").textContent = "×";
+        }
+      });
+    }
+    session.checked = true;
+    session.isCorrect = isCorrect;
 
     state.attempts += 1;
     const record = state.perQuestion[currentQuestion.id] || { attempts: 0, correct: 0 };
@@ -209,6 +388,7 @@
       setText("#selection-note", "Není to úplně správně. Projdi vysvětlení a zopakuj otázku.");
       if (state.smartReview) {
         queue.push(currentQuestion.id);
+        updateQuestionNavigation();
       }
     }
     state.perQuestion[currentQuestion.id] = record;
@@ -217,15 +397,30 @@
 
     $("#check-button").hidden = true;
     $("#explain-button").hidden = false;
-    $("#next-button").hidden = false;
+  }
+
+  function navigateToQuestion(index) {
+    if (index < 0 || index >= queue.length) return;
+    queueIndex = index;
+    currentQuestion = questions.find((question) => question.id === queue[queueIndex]);
+    renderQuestion();
   }
 
   function nextQuestion() {
-    if (!checked) return;
-    queueIndex += 1;
-    if (queueIndex >= queue.length) queueIndex = 0;
-    currentQuestion = questions.find((question) => question.id === queue[queueIndex]);
-    renderQuestion();
+    navigateToQuestion(queueIndex + 1);
+  }
+
+  function previousQuestion() {
+    navigateToQuestion(queueIndex - 1);
+  }
+
+  function jumpToQuestion() {
+    const requested = Number($("#jump-question").value);
+    if (!Number.isInteger(requested) || requested < 1 || requested > queue.length) {
+      setText("#selection-note", `Zadej číslo otázky od 1 do ${queue.length}.`);
+      return;
+    }
+    navigateToQuestion(requested - 1);
   }
 
   function resetProgress() {
@@ -498,11 +693,17 @@
       rebuildQueue();
     });
     $("#check-button").addEventListener("click", checkAnswer);
-    $("#next-button").addEventListener("click", nextQuestion);
+    $("#previous-question").addEventListener("click", previousQuestion);
+    $("#next-question").addEventListener("click", nextQuestion);
+    $("#jump-question").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") jumpToQuestion();
+    });
+    $("#jump-question-button").addEventListener("click", jumpToQuestion);
     $("#explain-button").addEventListener("click", () => {
       $("#explanation-panel").hidden = false;
       setText("#explanation-text", currentQuestion.explanationCs);
       setText("#explanation-en", currentQuestion.explanationEn || "Originální vysvětlení není k dispozici.");
+      renderQuestionImages();
       $("#explain-button").hidden = true;
     });
     $("#reset-progress").addEventListener("click", resetProgress);
@@ -527,9 +728,13 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.target.matches("input, select, textarea")) return;
-      if (/^[1-9]$/.test(event.key) && !checked) {
+      if (/^[1-9]$/.test(event.key) && !checked && !getMatchingPairs(currentQuestion)) {
         const index = Number(event.key) - 1;
         if (index < currentQuestion?.options.length) toggleOption(index);
+      } else if (event.key === "ArrowLeft") {
+        previousQuestion();
+      } else if (event.key === "ArrowRight") {
+        nextQuestion();
       } else if (event.key === "Enter") {
         if (!checked) checkAnswer();
         else nextQuestion();

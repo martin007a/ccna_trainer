@@ -19,7 +19,7 @@
       <a class="nav-link" href="#progress" data-section-link="progress">Progres</a>
     </nav>
     <div class="top-actions">
-      <span class="shortcut-hint"><kbd>1–9</kbd> výběr <kbd>Enter</kbd> kontrola</span>
+      <span class="shortcut-hint"><kbd>1–9</kbd> výběr <kbd>←</kbd>/<kbd>→</kbd> otázka <kbd>Enter</kbd> kontrola</span>
       <button class="icon-button" id="theme-toggle" type="button" aria-label="Přepnout vzhled">◐</button>
     </div>
   </header>
@@ -87,9 +87,19 @@
           <span class="mode-pill" id="question-mode">Jedna odpověď</span>
         </div>
 
+        <nav class="question-navigation" aria-label="Přepínání otázek">
+          <button class="secondary-button" id="previous-question" type="button" aria-label="Předchozí otázka">← Předchozí</button>
+          <label class="jump-control">
+            <span>Otázka</span>
+            <input id="jump-question" type="number" min="1" value="1" aria-label="Číslo otázky">
+            <span id="question-queue-total">z 158</span>
+          </label>
+          <button class="ghost-button" id="jump-question-button" type="button">Přejít</button>
+          <button class="secondary-button" id="next-question" type="button" aria-label="Další otázka">Další →</button>
+        </nav>
+
         <div id="question-content">
           <h2 id="question-text">Načítám databázi…</h2>
-          <div id="question-images" class="question-images"></div>
           <div id="answer-options" class="answer-options"></div>
         </div>
 
@@ -97,6 +107,7 @@
         <div class="explanation-panel" id="explanation-panel" hidden>
           <div class="explanation-label">Vysvětlení proč (CZ)</div>
           <p id="explanation-text"></p>
+          <div id="question-images" class="question-images"></div>
           <details>
             <summary>Originální vysvětlení (EN)</summary>
             <p id="explanation-en"></p>
@@ -106,7 +117,6 @@
         <div class="quiz-actions">
           <button class="secondary-button" id="explain-button" type="button" hidden>Vysvětlit proč (CZ)</button>
           <button class="primary-button" id="check-button" type="button">Zkontrolovat <kbd>Enter</kbd></button>
-          <button class="primary-button" id="next-button" type="button" hidden>Další otázka <kbd>Enter</kbd></button>
         </div>
       </article>
     </section>
