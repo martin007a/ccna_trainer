@@ -128,6 +128,9 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 72px); }
   text-transform: uppercase;
 }
 .status-dot { padding: 5px 8px; background: var(--green-soft); color: var(--green); }
+.mode-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 22px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: #091410; }
+.mode-selector button { min-height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .72rem; font-weight: 800; }
+.mode-selector button.active { background: var(--surface-3); color: var(--green); }
 .field { display: grid; gap: 7px; margin-top: 22px; }
 .field > span { color: var(--muted); font-size: .75rem; font-weight: 700; }
 select, input {
@@ -223,6 +226,42 @@ select:focus, input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rg
 .explanation-panel summary { cursor: pointer; }
 .explanation-panel .question-images { margin: 16px 0 0; }
 .quiz-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+.exam-start { max-width: 700px; margin: 26px auto; text-align: center; }
+.exam-start h2 { margin: 8px 0 12px; font-size: clamp(2rem, 5vw, 3.4rem); }
+.exam-start > p:not(.eyebrow) { color: var(--muted); }
+.exam-icon { display: inline-flex; padding: 7px 11px; border: 1px solid rgba(88, 230, 165, .35); border-radius: 8px; background: var(--green-soft); color: var(--green); font-size: .72rem; font-weight: 900; letter-spacing: .14em; }
+.exam-specs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 28px 0; }
+.exam-specs div { padding: 18px 12px; border: 1px solid var(--line); border-radius: 12px; background: #091410; }
+.exam-specs strong, .exam-specs span { display: block; }
+.exam-specs strong { color: var(--green); font-size: 1.35rem; }
+.exam-specs span { color: var(--muted); font-size: .72rem; }
+.exam-start ul { max-width: 470px; margin: 0 auto 28px; padding: 0; color: #cbd9d3; text-align: left; list-style-position: inside; }
+.exam-start li { margin: 7px 0; }
+.exam-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.exam-header h2 { margin: 0; font-size: 1.35rem; }
+.exam-timer { min-width: 92px; padding: 10px 14px; border: 1px solid rgba(255, 200, 87, .35); border-radius: 10px; background: rgba(255, 200, 87, .08); color: var(--amber); font-family: ui-monospace, monospace; font-size: 1.1rem; font-weight: 900; text-align: center; }
+.exam-timer.warning { border-color: rgba(255, 107, 120, .45); background: var(--red-soft); color: var(--red); }
+.exam-progress { height: 6px; margin-top: 14px; overflow: hidden; border-radius: 99px; background: #23352f; }
+.exam-progress span { display: block; width: 0; height: 100%; background: var(--green); transition: width .2s; }
+.exam-question { min-height: 430px; padding-top: 26px; }
+.exam-question h3 { margin: 18px 0 24px; font-size: clamp(1.25rem, 2.4vw, 1.8rem); line-height: 1.3; }
+.exam-navigation { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.exam-question-map { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-height: 90px; overflow-y: auto; }
+.exam-question-map button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: #091410; color: var(--muted); font-size: .66rem; font-weight: 800; }
+.exam-question-map button.current { border-color: var(--green); color: var(--green); }
+.exam-question-map button.answered { background: var(--green-soft); color: var(--green); }
+.exam-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; }
+.exam-submit-actions { display: flex; gap: 8px; }
+.exam-result { max-width: 620px; margin: 30px auto; text-align: center; }
+.exam-score-ring { display: grid; width: 170px; height: 170px; margin: 20px auto 26px; place-content: center; border: 10px solid var(--green); border-radius: 50%; background: var(--green-soft); }
+.exam-score-ring.failed { border-color: var(--red); background: var(--red-soft); }
+.exam-score-ring strong { font-size: 2.2rem; }
+.exam-score-ring span { color: var(--muted); font-size: .75rem; text-transform: uppercase; }
+.exam-result h2 { margin: 0 0 10px; font-size: 2rem; }
+.exam-result p:not(.eyebrow) { color: var(--muted); }
+.exam-result-actions { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
+.exam-review .answer-option.correct { border-color: var(--green-strong); background: rgba(32, 199, 126, .16); }
+.exam-review .answer-option.wrong { border-color: var(--red); background: var(--red-soft); }
 .primary-button, .secondary-button, .ghost-button {
   min-height: 43px;
   padding: 0 16px;
@@ -324,6 +363,7 @@ body.light .answer-option, body.light select, body.light input, body.light .step
 body.light .answer-option:hover:not(:disabled) { background: #edf7f2; }
 body.light .explanation-panel p { color: #28483b; }
 body.light .matching-row { background: #f8fbf9; }
+body.light .mode-selector, body.light .exam-specs div, body.light .exam-question-map button { background: #f8fbf9; }
 
 @media (max-width: 1050px) {
   .shortcut-hint { display: none; }
@@ -370,6 +410,12 @@ body.light .matching-row { background: #f8fbf9; }
   .option-state { display: none; }
   .quiz-actions { align-items: stretch; flex-direction: column-reverse; }
   .quiz-actions button { width: 100%; }
+  .exam-specs { grid-template-columns: 1fr; }
+  .exam-header, .exam-submit-row, .exam-result-actions { align-items: stretch; flex-direction: column; }
+  .exam-submit-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .exam-navigation { grid-template-columns: 1fr 1fr; }
+  .exam-question-map { grid-column: 1 / -1; grid-row: 1; }
+  .exam-result-actions button { width: 100%; }
   .bit-table { gap: 3px; }
   .bit-cell button { height: 42px; }
   .conversion-output { grid-template-columns: 1fr; }

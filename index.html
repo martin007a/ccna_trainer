@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="CCNA 1 v7.0 trenažér, subnetting kalkulačka a síťová laboratoř.">
   <title>CCNA Lab — ITN trenažér</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -29,7 +29,7 @@
       <div>
         <p class="eyebrow">Cisco CCNA 1 · Introduction to Networks</p>
         <h1>Uč se systémově.<br><span>Odpovídej jistě.</span></h1>
-        <p class="hero-copy">158 ověřených otázek, česká vysvětlení a praktické výpočty v jednom pracovním prostoru.</p>
+        <p class="hero-copy">158 ověřených otázek, simulace Cisco finálního testu, česká vysvětlení a praktické výpočty v jednom pracovním prostoru.</p>
       </div>
       <div class="hero-stats" aria-label="Souhrn progresu">
         <div><strong id="hero-success">0%</strong><span>úspěšnost</span></div>
@@ -46,6 +46,11 @@
             <h2>Kvízový režim</h2>
           </div>
           <span class="status-dot">LIVE</span>
+        </div>
+
+        <div class="mode-selector" aria-label="Režim studia">
+          <button class="active" type="button" data-study-mode="training">Trénink</button>
+          <button type="button" data-study-mode="exam">Finální test</button>
         </div>
 
         <label class="field">
@@ -79,7 +84,8 @@
       </aside>
 
       <article class="quiz-card" aria-live="polite">
-        <div class="quiz-meta">
+        <div id="training-view">
+          <div class="quiz-meta">
           <div>
             <span class="category-pill" id="question-category">Kategorie</span>
             <span class="question-number" id="question-number">Otázka 1 / 158</span>
@@ -114,9 +120,71 @@
           </details>
         </div>
 
-        <div class="quiz-actions">
-          <button class="secondary-button" id="explain-button" type="button" hidden>Vysvětlit proč (CZ)</button>
-          <button class="primary-button" id="check-button" type="button">Zkontrolovat <kbd>Enter</kbd></button>
+          <div class="quiz-actions">
+            <button class="secondary-button" id="explain-button" type="button" hidden>Vysvětlit proč (CZ)</button>
+            <button class="primary-button" id="check-button" type="button">Zkontrolovat <kbd>Enter</kbd></button>
+          </div>
+        </div>
+
+        <div id="exam-view" hidden>
+          <div id="exam-start" class="exam-start">
+            <span class="exam-icon">CISCO</span>
+            <p class="eyebrow">Simulace CCNA 1 v7.0</p>
+            <h2>Finální zkouška</h2>
+            <p>Otestuj své znalosti v podmínkách připomínajících skutečný závěrečný test.</p>
+            <div class="exam-specs">
+              <div><strong>60</strong><span>otázek</span></div>
+              <div><strong>60 min</strong><span>časový limit</span></div>
+              <div><strong>80%</strong><span>hranice úspěchu</span></div>
+            </div>
+            <ul>
+              <li>Náhodný výběr otázek z celé databáze</li>
+              <li>Otázky s jednou i více správnými odpověďmi</li>
+              <li>Správné odpovědi se zobrazí až po odevzdání</li>
+            </ul>
+            <button class="primary-button" id="start-exam" type="button">Spustit finální test</button>
+          </div>
+
+          <div id="exam-run" hidden>
+            <div class="exam-header">
+              <div>
+                <p class="eyebrow">Cisco finální test</p>
+                <h2 id="exam-title">Otázka 1 z 60</h2>
+              </div>
+              <div class="exam-timer" id="exam-timer" role="timer">60:00</div>
+            </div>
+            <div class="exam-progress"><span id="exam-progress-bar"></span></div>
+            <div class="exam-question">
+              <span class="category-pill" id="exam-category">Kategorie</span>
+              <h3 id="exam-question-text"></h3>
+              <div id="exam-images" class="question-images"></div>
+              <div id="exam-options" class="answer-options"></div>
+              <p class="selection-note" id="exam-selection-note"></p>
+            </div>
+            <div class="exam-navigation">
+              <button class="secondary-button" id="exam-prev" type="button">← Předchozí</button>
+              <div id="exam-question-map" class="exam-question-map" aria-label="Přehled otázek"></div>
+              <button class="secondary-button" id="exam-next" type="button">Další →</button>
+            </div>
+            <div class="exam-submit-row">
+              <span id="exam-answer-count">0 z 60 zodpovězeno</span>
+              <div class="exam-submit-actions">
+                <button class="secondary-button" id="restart-exam-review" type="button" hidden>Nový test</button>
+                <button class="primary-button" id="submit-exam" type="button">Odevzdat test</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="exam-result" class="exam-result" hidden>
+            <p class="eyebrow">Výsledek simulace</p>
+            <div class="exam-score-ring" id="exam-score-ring"><strong id="exam-score">0%</strong><span>úspěšnost</span></div>
+            <h2 id="exam-result-title">Test dokončen</h2>
+            <p id="exam-result-summary"></p>
+            <div class="exam-result-actions">
+              <button class="primary-button" id="review-exam" type="button">Zobrazit odpovědi</button>
+              <button class="secondary-button" id="restart-exam" type="button">Nový test</button>
+            </div>
+          </div>
         </div>
       </article>
     </section>
@@ -240,7 +308,7 @@
     <span>Data: CCNA 1 v7.0 · Offline ready</span>
   </footer>
 
-  <script src="questions.js"></script>
-  <script src="app.js"></script>
+  <script src="questions.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

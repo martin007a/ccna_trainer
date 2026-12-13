@@ -39,6 +39,16 @@
   let matchingAnswers = new Map();
   let questionSessions = new Map();
   let checked = false;
+  let studyMode = "training";
+  let examQuestions = [];
+  let examIndex = 0;
+  let examAnswers = new Map();
+  let examSubmitted = false;
+  let examDeadline = null;
+  let examTimer = null;
+  const EXAM_LENGTH = 60;
+  const EXAM_DURATION_SECONDS = 60 * 60;
+  const EXAM_PASS_PERCENT = 80;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -431,6 +441,257 @@
     rebuildQueue();
   }
 
+  function setStudyMode(mode) {
+    studyMode = mode;
+    $$("[data-study-mode]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.studyMode === mode);
+    });
+    $("#training-view").hidden = mode !== "training";
+    $("#exam-view").hidden = mode !== "exam";
+  }
+
+  function startExam() {
+    examQuestions = shuffle(questions).slice(0, Math.min(EXAM_LENGTH, questions.length));
+    examIndex = 0;
+    examAnswers = new Map();
+    examSubmitted = false;
+    examDeadline = Date.now() + EXAM_DURATION_SECONDS * 1000;
+    window.clearInterval(examTimer);
+    $("#exam-start").hidden = true;
+    $("#exam-result").hidden = true;
+    $("#exam-run").hidden = false;
+    $("#exam-run").classList.remove("exam-review");
+    $("#restart-exam-review").hidden = true;
+    $("#submit-exam").hidden = false;
+    $("#exam-timer").classList.remove("warning");
+    renderExamQuestion();
+    updateExamTimer();
+    examTimer = window.setInterval(updateExamTimer, 1000);
+  }
+
+  function currentExamQuestion() {
+    return examQuestions[examIndex];
+  }
+
+  function examAnswerFor(question) {
+    return examAnswers.get(question.id) || { selected: [], matching: {} };
+  }
+
+  function isExamAnswerComplete(question, answer) {
+    const pairs = getMatchingPairs(question);
+    if (pairs) return Object.keys(answer.matching).length === pairs.length;
+    return answer.selected.length === question.correctIndexes.length;
+  }
+
+  function isExamAnswerCorrect(question, answer) {
+    const pairs = getMatchingPairs(question);
+    if (pairs) {
+      const repeatedLeft = new Set(pairs.map((pair) => pair.left)).size < pairs.length;
+      return pairs.every((pair) => {
+        const expected = repeatedLeft ? pair.left : pair.right;
+        return answer.matching[String(pair.index)] === expected;
+      });
+    }
+    const correctSet = new Set(question.correctIndexes);
+    return answer.selected.length === correctSet.size
+      && answer.selected.every((index) => correctSet.has(index));
+  }
+
+  function renderExamQuestion() {
+    const question = currentExamQuestion();
+    if (!question) return;
+    const answer = examAnswerFor(question);
+    const pairs = getMatchingPairs(question);
+    setText("#exam-title", `Otázka ${examIndex + 1} z ${examQuestions.length}`);
+    setText("#exam-category", question.category);
+    setText("#exam-question-text", pairs
+      ? question.question.split(/\n\s*\n/)[0].trim()
+      : question.question);
+    $("#exam-progress-bar").style.width = `${((examIndex + 1) / examQuestions.length) * 100}%`;
+    $("#exam-prev").disabled = examIndex === 0;
+    $("#exam-next").disabled = examIndex === examQuestions.length - 1;
+
+    const imageContainer = $("#exam-images");
+    imageContainer.replaceChildren();
+    question.images.forEach((src) => {
+      const image = document.createElement("img");
+      image.src = src;
+      image.alt = `Topologie k otázce ${question.id}`;
+      image.loading = "lazy";
+      imageContainer.append(image);
+    });
+
+    const options = $("#exam-options");
+    options.replaceChildren();
+    if (pairs) {
+      const repeatedLeft = new Set(pairs.map((pair) => pair.left)).size < pairs.length;
+      const rows = pairs.map((pair) => ({
+        ...pair,
+        prompt: repeatedLeft ? pair.right : pair.left,
+        answer: repeatedLeft ? pair.left : pair.right,
+      }));
+      const choices = [...new Set(rows.map((row) => row.answer))];
+      const list = document.createElement("div");
+      list.className = "matching-list";
+      rows.forEach((row) => {
+        const line = document.createElement("label");
+        line.className = "matching-row";
+        const prompt = document.createElement("span");
+        prompt.className = "matching-prompt";
+        prompt.textContent = row.prompt;
+        const select = document.createElement("select");
+        select.className = "matching-select";
+        select.setAttribute("aria-label", `Přiřazení: ${row.prompt}`);
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Vyber pojem…";
+        select.append(placeholder);
+        shuffle(choices).forEach((choice) => {
+          const option = document.createElement("option");
+          option.value = choice;
+          option.textContent = choice;
+          select.append(option);
+        });
+        select.value = answer.matching[String(row.index)] || "";
+        select.disabled = examSubmitted;
+        select.addEventListener("change", () => {
+          if (select.value) answer.matching[String(row.index)] = select.value;
+          else delete answer.matching[String(row.index)];
+          examAnswers.set(question.id, answer);
+          updateExamAnswerCount();
+          setText("#exam-selection-note", `Přiřazeno ${Object.keys(answer.matching).length} z ${rows.length} pojmů.`);
+        });
+        if (examSubmitted) {
+          line.classList.add(select.value === row.answer ? "matching-correct" : "matching-wrong");
+        }
+        line.append(prompt, select);
+        list.append(line);
+      });
+      options.append(list);
+      setText("#exam-selection-note", `Přiřazeno ${Object.keys(answer.matching).length} z ${rows.length} pojmů.`);
+    } else {
+      question.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `answer-option${question.multiSelect ? " multi-select" : ""}`;
+        button.disabled = examSubmitted;
+        button.innerHTML = `
+          <span class="option-key">${index + 1}</span>
+          ${question.multiSelect ? '<span class="option-indicator" aria-hidden="true"></span>' : ""}
+          <span>${escapeHtml(option)}</span>
+          <span class="option-state"></span>
+        `;
+        const selected = answer.selected.includes(index);
+        button.classList.toggle("selected", selected);
+        button.setAttribute("aria-pressed", String(selected));
+        if (examSubmitted) {
+          const correct = question.correctIndexes.includes(index);
+          if (correct) {
+            button.classList.add("correct");
+            button.querySelector(".option-state").textContent = "✓";
+          } else if (selected) {
+            button.classList.add("wrong");
+            button.querySelector(".option-state").textContent = "×";
+          }
+        }
+        button.addEventListener("click", () => {
+          if (examSubmitted) return;
+          if (question.multiSelect) {
+            answer.selected = answer.selected.includes(index)
+              ? answer.selected.filter((item) => item !== index)
+              : [...answer.selected, index];
+          } else {
+            answer.selected = [index];
+          }
+          examAnswers.set(question.id, answer);
+          renderExamQuestion();
+        });
+        options.append(button);
+      });
+      setText("#exam-selection-note", question.multiSelect
+        ? `Vybráno ${answer.selected.length} z ${question.correctIndexes.length}.`
+        : answer.selected.length ? "Odpověď je připravena." : "Vyber jednu odpověď.");
+    }
+    renderExamQuestionMap();
+    updateExamAnswerCount();
+  }
+
+  function renderExamQuestionMap() {
+    const map = $("#exam-question-map");
+    map.replaceChildren();
+    examQuestions.forEach((question, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = String(index + 1);
+      button.className = `${index === examIndex ? "current" : ""}${isExamAnswerComplete(question, examAnswerFor(question)) ? " answered" : ""}`;
+      button.setAttribute("aria-label", `Přejít na otázku ${index + 1}`);
+      button.addEventListener("click", () => {
+        examIndex = index;
+        renderExamQuestion();
+      });
+      map.append(button);
+    });
+  }
+
+  function updateExamAnswerCount() {
+    const answered = examQuestions.filter((question) => isExamAnswerComplete(question, examAnswerFor(question))).length;
+    setText("#exam-answer-count", `${answered} z ${examQuestions.length} zodpovězeno`);
+  }
+
+  function updateExamTimer() {
+    if (!examDeadline || examSubmitted) return;
+    const remaining = Math.max(0, Math.ceil((examDeadline - Date.now()) / 1000));
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
+    setText("#exam-timer", `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`);
+    $("#exam-timer").classList.toggle("warning", remaining <= 300);
+    if (remaining === 0) submitExam(true);
+  }
+
+  function submitExam(autoSubmit = false) {
+    if (examSubmitted) return;
+    const unanswered = examQuestions.filter((question) => !isExamAnswerComplete(question, examAnswerFor(question))).length;
+    if (!autoSubmit && unanswered > 0 && !window.confirm(`Máš ${unanswered} nezodpovězených otázek. Opravdu chceš test odevzdat?`)) {
+      return;
+    }
+    examSubmitted = true;
+    window.clearInterval(examTimer);
+    const correct = examQuestions.filter((question) => isExamAnswerCorrect(question, examAnswerFor(question))).length;
+    const percent = Math.round((correct / examQuestions.length) * 100);
+    const passed = percent >= EXAM_PASS_PERCENT;
+    $("#exam-run").hidden = true;
+    $("#exam-result").hidden = false;
+    $("#exam-score").textContent = `${percent}%`;
+    $("#exam-score-ring").classList.toggle("failed", !passed);
+    setText("#exam-result-title", passed ? "Test splněn" : "Test nesplněn");
+    setText("#exam-result-summary", `${correct} z ${examQuestions.length} otázek je správně. Hranice úspěchu je ${EXAM_PASS_PERCENT} %.${autoSubmit ? " Test byl odevzdán automaticky po vypršení časového limitu." : ""}`);
+  }
+
+  function restartExam() {
+    window.clearInterval(examTimer);
+    examDeadline = null;
+    examQuestions = [];
+    examAnswers = new Map();
+    examSubmitted = false;
+    $("#exam-run").hidden = true;
+    $("#exam-result").hidden = true;
+    $("#exam-start").hidden = false;
+    $("#restart-exam-review").hidden = true;
+    $("#submit-exam").hidden = false;
+    setText("#exam-timer", "60:00");
+  }
+
+  function reviewExam() {
+    examIndex = 0;
+    $("#exam-result").hidden = true;
+    $("#exam-run").hidden = false;
+    $("#exam-run").classList.add("exam-review");
+    $("#submit-exam").hidden = true;
+    $("#restart-exam-review").hidden = false;
+    setText("#exam-timer", "Konec");
+    renderExamQuestion();
+  }
+
   function updateProgress() {
     const success = state.attempts ? Math.round((state.correct / state.attempts) * 100) : 0;
     const masteredPercent = questions.length
@@ -683,6 +944,27 @@
     generateIpv6();
     generatePractice();
 
+    $$("[data-study-mode]").forEach((button) => {
+      button.addEventListener("click", () => setStudyMode(button.dataset.studyMode));
+    });
+    $("#start-exam").addEventListener("click", startExam);
+    $("#exam-prev").addEventListener("click", () => {
+      if (examIndex > 0) {
+        examIndex -= 1;
+        renderExamQuestion();
+      }
+    });
+    $("#exam-next").addEventListener("click", () => {
+      if (examIndex < examQuestions.length - 1) {
+        examIndex += 1;
+        renderExamQuestion();
+      }
+    });
+    $("#submit-exam").addEventListener("click", () => submitExam(false));
+    $("#review-exam").addEventListener("click", reviewExam);
+    $("#restart-exam").addEventListener("click", restartExam);
+    $("#restart-exam-review").addEventListener("click", restartExam);
+
     categoryFilter.addEventListener("change", () => {
       activeCategory = categoryFilter.value;
       rebuildQueue();
@@ -728,6 +1010,16 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.target.matches("input, select, textarea")) return;
+      if (studyMode === "exam" && !examSubmitted) {
+        if (event.key === "ArrowLeft" && examIndex > 0) {
+          examIndex -= 1;
+          renderExamQuestion();
+        } else if (event.key === "ArrowRight" && examIndex < examQuestions.length - 1) {
+          examIndex += 1;
+          renderExamQuestion();
+        }
+        return;
+      }
       if (/^[1-9]$/.test(event.key) && !checked && !getMatchingPairs(currentQuestion)) {
         const index = Number(event.key) - 1;
         if (index < currentQuestion?.options.length) toggleOption(index);

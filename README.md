@@ -5,6 +5,7 @@
 ## Co aplikace nabízí
 
 - 158 otázek v angličtině s možností jedné i více správných odpovědí
+- Simulaci Cisco finálního testu s 60 náhodnými otázkami a 60minutovým časovačem
 - Česká vysvětlení principů jednotlivých otázek
 - Automatické rozdělení otázek do tematických kategorií
 - Interaktivní párovací otázky a samostatný výběr u otázek s více správnými odpověďmi
